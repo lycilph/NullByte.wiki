@@ -85,7 +85,7 @@ The implementation also establishes the narrative coordinator and event-driven p
 
 ## M14 — Progression and balance
 
-**Status: Planned**
+**Status: ongoing**
 
 Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression.
 
