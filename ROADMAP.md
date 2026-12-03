@@ -1,126 +1,82 @@
 # NullByte Roadmap
 
-This roadmap records the current development direction. Milestones are intended to represent coherent player-visible capabilities rather than arbitrary amounts of code.
+This roadmap tracks the new WPF implementation. The previous console game's milestones describe the `Version0_8` baseline and are not the current development sequence.
 
-## M0–M3 — Foundation
+The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Milestones are outcomes, not fixed estimates.
 
-**Status: Completed**
-
-Core game model, initial world/network, simulation infrastructure, console shell and foundational gameplay were established.
-
-## M4 — Botnet
+## M0 — Repository reset
 
 **Status: Completed**
 
-Botnet concepts, state, services and simulation were introduced.
+*   Preserved `Version0_8` as the previous release/reference baseline.
+*   Cleaned the new development line of the legacy runtime projects and their tests.
+*   Kept the WPF application as the initial executable project and retained a starter test project.
+*   Brought the selected WPF shell foundation into the new line.
+*   Retained the VS Code extension separately, outside the .NET solution.
+*   Established the initial build/CI baseline.
+*   Updated the implementation plan and repository documentation.
 
-## M5–M6 — C# scripting
+**Outcome:** a clean, runnable WPF starting point.
 
-**Status: Completed**
+## M1 — WPF application foundation
 
-The C# scripting pipeline was established around Roslyn, including compilation, runtime execution, RAM analysis and the in-game script API.
+**Status: Next**
 
-## M7 — Persistence and lifecycle
+*   Establish the application shell, main window and navigation.
+*   Set MVVM conventions and view/view-model composition.
+*   Establish styles, themes and resource dictionaries.
+*   Define view-model and navigation lifetimes.
+*   Establish startup, shutdown and error handling.
+*   Add dependency injection only where it improves explicit, testable composition.
 
-**Status: Completed**
+**Outcome:** a functioning WPF shell with a clear presentation structure and no game-runtime dependency.
 
-Save/load, autosave, versioned save data and migration infrastructure were established. Runtime execution is reconstructed rather than serialized as live objects.
+## M2 — Architectural contracts, Content and ScriptApi
 
-## M8 — VS Code integration
+*   Create minimal Domain and Application projects.
+*   Create standalone Content definitions and validation.
+*   Define the initial content model from preserved authored data.
+*   Create the narrow ScriptApi assembly.
+*   Document and test project-reference rules.
 
-**Status: Completed**
+## M3 — Domain foundation
 
-The external editor workflow was introduced, including the VS Code extension, virtual filesystem and language-service/editor features.
+Introduce the minimum game state, player, server, network, economy and deterministic time/randomness seams.
 
-## M9 — Includes
+## M4 — Application layer and lifecycle
 
-**Status: Completed**
+Implement game creation, lifecycle operations and application use cases. Keep UI interactions behind the application boundary.
 
-Script includes and their source-resolution pipeline were added.
+## M5 — Persistence and Infrastructure
 
-## M10 — Activities
+Add versioned save/load, migrations, storage and independent authored-content loading.
 
-**Status: Completed**
+## M6 — First playable WPF slice
 
-Study/training, jobs and crimes were introduced using a shared activity lifecycle with focused/background modes and persistence.
+Deliver a small end-to-end loop: start a game, inspect the world, perform a basic hacking action, receive a reward, and save/reload.
 
-## M11 — Editor workflow
+## M7 — Gameplay capability migration
 
-**Status: Completed**
+Reconsider and selectively reimplement network/hacking, economy, programs, activities, narrative/progression, cloud servers and prestige capabilities.
 
-The editor workflow has been expanded with:
+## M8 — Content authoring pipeline and editor
 
-*   connected-editor status;
-*   run-current-script from VS Code;
-*   script RAM queries;
-*   launching VS Code from the game;
-*   full-range diagnostic underlining in the VS Code extension, including source-mapped spans for included files.
+Extend Content, adapt authored data and rebuild the editor against the new content model.
 
-## M12 — Sandbox and safety
+## M9 — Scripting runtime
 
-**Status: Completed**
+Build a separate runtime against ScriptApi, with explicit restrictions, resource limits and failure handling.
 
-*   Allow-listed .NET references and semantic analysis of banned host APIs.
-*   Diagnostics for common synchronous blocking APIs and non-cooperative loops.
-*   Containment of script failures, including process state, RAM cleanup, load-context unloading and lifecycle observer isolation.
+## M10 — External integrations
 
-See [Script sandbox and safety](ARCHITECTURE#script-sandbox-and-safety) for the security model and its limitations.
+Reconnect VS Code through a new application-level protocol and reintroduce selected editor workflows.
 
-## M13 — Narrative progression and tutorial
+## M11 — First new-version release
 
-**Status: Completed**
+Balance and validate the core loop, save behavior, startup and packaging; capture the release on a `VersionX_Y` branch.
 
-The first player-facing narrative progression system was introduced:
+***
 
-*   New Tutorial and Freeplay progression modes.
-*   Tutorial capabilities are unlocked gradually through successful gameplay events.
-*   Commands and scripting APIs are runtime-gated by narrative capabilities.
-*   Narrative messages and the journal explain newly available capabilities.
-*   Narrative progression is persisted and migrated safely for existing saves.
-*   Tutorial presentation is visually distinguished from normal terminal output.
-*   Existing players and players who prefer to skip the tutorial can use Freeplay mode.
-*   Reset and new-game startup can explicitly choose Freeplay with `--freeplay`; the flag requires an explicit new-game request.
+## Historical roadmap
 
-The implementation also establishes the narrative coordinator and event-driven progression infrastructure that later story content can build on.
-
-## M14 — Progression and balance
-
-**Status: ongoing**
-
-Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression. Program acquisition is being introduced here: the first purchasable program unlocks the network map, with server monitoring as a later application of the same ownership model. Port-opening programs and per-server ports (needed before a server can be nuked) are implemented; their prices and the ports on each server still need playtesting.
-
-The exact feature set should be shaped by playtesting rather than prematurely locking the implementation.
-
-Implemented so far: factions (invitations, work, favor, donations), augmentations and the install-augmentations prestige loop. The data in `factions.json` and `augmentations.json` still needs playtesting, as does the pace of reputation.
-
-## M15 — First playable release
-
-**Status: Planned**
-
-Bring the currently implemented systems together into a coherent first release with enough content and balance for a complete gameplay loop.
-
-This milestone should prioritize player experience and stability over adding every planned system.
-
-## Longer-term possibilities
-
-These are ideas rather than committed milestones:
-
-*   WPF/AvalonEdit in-game editor;
-*   larger and more varied networks;
-*   additional infrastructure beyond the implemented cloud servers;
-*   home infrastructure;
-*   factions;
-*   augmentations;
-*   prestige;
-*   stock market;
-*   corporations;
-*   gangs;
-*   Sleeves;
-*   offline progression;
-*   richer script API/versioning;
-*   multiplayer;
-*   additional world and progression systems.
-
-## Roadmap rule
-
-A milestone should describe a meaningful player-facing capability or a clear architectural enabler. Avoid turning the roadmap into a list of individual classes or implementation tasks.
+The previous implementation's M0–M13 milestones (Core gameplay, console, scripting, persistence, VS Code, activities, narrative and sandbox work) belong to `Version0_8`. They are intentionally not repeated here as current progress. Consult that branch when researching the old implementation.
