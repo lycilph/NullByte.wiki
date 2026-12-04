@@ -66,7 +66,14 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 
 ## M3 — Domain foundation
 
-Introduce the minimum game state, player, server, network, economy and deterministic time/randomness seams.
+**Status: Implemented and verified on `feature/m3-domain-foundation`**
+
+*   Added the `GameState` aggregate root owning a `Player` and `Network`.
+*   Added decimal money balances and player-owned `AddMoney` / `TrySubtractMoney` operations.
+*   Added server identity and runtime state, with hostname lookup/uniqueness owned by `Network`.
+*   Added symmetric undirected network connections.
+*   Added `NullByte.Domain.Tests` for core domain invariants and operations.
+*   Used explicit time inputs rather than a Domain wall-clock dependency; deferred random-source abstraction until random gameplay behavior exists.
 
 ## M4 — Application layer and lifecycle
 
