@@ -2,7 +2,7 @@
 
 This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M7 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
+`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M8 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
 ## Existing foundations
 
@@ -45,7 +45,15 @@ Introduce world-managed timed actions with actor ownership, deterministic cancel
 
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
-## M4 — Persistence and restoration
+## M4 — Minimal scripting framework and architecture validation
+
+**Status: Planned**
+
+Build the smallest executable scripting slice around the M3 `hack` operation. A terminal command and a showcase script must reach the same Core gameplay use case and command handler through their respective entry points. Expose only `hack(hostname)` through ScriptApi, use `Actor.Script(id)`, and validate shared policy, completion, event publication and cancellation semantics. This is an architectural proof, not a full scripting language.
+
+**Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
+
+## M5 — Persistence and restoration
 
 **Status: Planned**
 
@@ -53,7 +61,7 @@ Adapt existing save infrastructure to the new runtime snapshot, including proces
 
 **Outcome:** validated, atomic save/restore of the new runtime.
 
-## M5 — Progression, facts and narrative runtime
+## M6 — Progression, facts and narrative runtime
 
 **Status: Planned**
 
@@ -61,7 +69,7 @@ Connect successful gameplay facts to authored milestones, capabilities, discover
 
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
-## M6 — Scripting and extended gameplay
+## M7 — Scripting and extended gameplay
 
 **Status: Planned**
 
@@ -69,7 +77,7 @@ Expose the game API through ScriptApi and add script execution/policy enforcemen
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
-## M7 — Content tooling and external integrations
+## M8 — Content tooling and external integrations
 
 **Status: Planned**
 
