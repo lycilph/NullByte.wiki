@@ -1,0 +1,114 @@
+# NullByte Gameplay, Progression and Narrative
+
+**Status:** Agreed target model. Stage 2 implements the playable network/filesystem/hacking/clock slice and terminal shell described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+
+## Implemented gameplay slice (stage 2)
+
+### Starter world
+
+`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt` and `notes/boot.txt`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
+
+### Network and location
+
+*   `scan` discovers every server directly connected to the current server and reports neighbors. Scanning again only reports already-discovered neighbors.
+*   `connect <server>` requires the target to be discovered and directly connected to the current server. Connecting resets the working directory to the root. `home` returns directly to the home server and resets the working directory.
+*   Scanning discovers neighbors; server details and network overview are read through Core queries and only expose discovered servers.
+
+### Virtual filesystem
+
+Each server has an in-memory slash-separated filesystem with directories and files, flat normalized paths up to 8 segments and 256 characters, and a root directory. Paths never touch the host filesystem. Relative paths (`.`, `..`) resolve against the player's current directory on the current server.
+
+*   `write <path> [text]` creates or replaces a file; parent directories must exist.
+*   `mkdir <path>` creates one directory under an existing parent.
+*   `cd [path]`, `pwd`, `ls [path]` and `cat <path>` inspect and change location/files.
+*   `rm [-r] <path>` deletes a file, an empty directory, or recursively a directory. The root and the current working directory's ancestors cannot be deleted.
+
+Mutations emit `FileCreated`, `FileModified` or `FileDeleted`; directory changes emit `WorkingDirectoryChanged`.
+
+### Hacking and skills
+
+*   `hack [threads]` starts a timed operation against the current server if the server has money and base difficulty, the player meets its required hacking level, and threads are between 1 and 1024.
+*   Operation duration comes from `HackingFormulas` using hacking level, required level and security. Active operations are visible with elapsed time, duration and progress.
+*   On completion, a deterministic seeded roll decides success. Success steals a percentage of server money, increases security and grants full hacking experience; failure grants a quarter of the experience and leaves money/security unchanged.
+*   Hacking experience accumulates and derives hacking level through the logarithmic skill formula. Crossing a level threshold emits `SkillLevelGained`.
+*   Operations carry the initiating actor as owner. `cancel <id>` cancels one owned operation and `cancel` cancels all operations owned by the terminal actor; canceled operations never complete.
+*   Balance values live in `BalanceConfig` defaults in Core; JSON-authored balance content is deferred to stage 3.
+
+### Simulation controls
+
+Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume` control the clock. Elapsed real time is applied at the previous speed before a speed/pause command runs. Paused time is ignored, and timed operations only advance with fixed simulation steps.
+
+## Target model
+
+### State split
+
+Mutable progression state is divided into permanent and run-scoped containers:
+
+| `PermanentState` (survives prestige) | `RunState` (replaced on prestige) |
+|---|---|
+| Installed augmentations and install count | Player money, skills and current server |
+| Faction favor | Network, servers and filesystem (except carried home files) |
+| Purchased program IDs | Botnet and current activity |
+| Home-server files and directories | Employment and company reputation |
+| Permanent rule completions and unlocks | Faction invitations, membership and reputation |
+| Permanent narrative entries, seen flags and discoveries | Run rule completions and unlocks |
+| Completed dialogue entries and recorded choices | Queued augmentations, pending scenes and run narrative entries |
+| | Random state and progression mode |
+
+Prestige is an in-place command on the loop: install queued augmentations, increment the install count, convert faction reputation to favor via the balance formula, and replace `RunState` with a fresh run constructed from catalogs and the initial network. Only permanent data and carried home files survive.
+
+## Unlocks
+
+*   Unlocks are flat string IDs declared as C# constants.
+*   `IsUnlocked(id)` checks the permanent and run unlock sets; there are no capability catalogs, unlock conditions, systems or milestones.
+*   Fresh runs grant initial unlocks. Freeplay pre-grants every unlock at run creation, so gameplay checks do not branch on mode.
+*   Unlock display metadata and journal/guide entries live in JSON; the guide derives from the current unlocked set.
+
+## Unified rules
+
+Progression and narrative share one C# rule list:
+
+```csharp
+public enum ProgressionScope { Run, Permanent }
+
+public sealed record ProgressionRule(
+    string Id,
+    ProgressionScope Scope,
+    Func<GameEvent, bool> Matches,      // event payload only; safe off-thread
+    Func<GameState, bool>? CanApply,    // optional loop-thread check
+    ImmutableArray<RuleEffect> Effects);
+```
+
+Effects are a small closed set: `GrantUnlock`, `LogEntry`, `QueueDialogueScene`, `RecordDiscovery`, `EvaluateFactionInvitations`.
+
+Flow:
+
+1.  The loop applies a transition and publishes events.
+2.  An Rx subscriber evaluates `Matches` on each event without touching mutable state.
+3.  For matching rules it submits `ApplyRuleCommand(ruleId, triggeringEvent)` with `Actor.System`.
+4.  On a later iteration the loop checks completion for the rule's scope and `CanApply`, renders templates from event/state, and applies all effects as one command.
+
+Content IDs referenced by rules live in JSON; triggers, effects and state predicates stay in C#.
+
+## Narrative log and dialogue
+
+*   Messages and discoveries append immutable entries to one log with a scope and `Seen` flag. `MarkNarrativeSeenCommand` sets seen. No delivery queue, synthesized delivery IDs or acknowledgement sets.
+*   Discoveries are recorded into permanent state by rule effects when file-derived events match.
+*   Dialogue is authored JSON trees (entries, nodes, replies) with no conditions, additions or requirement fields. Rule effects queue scenes; commands record choices, advancement and completion. Completed entries/choices are permanent; queued scenes are run-scoped.
+
+## Systems
+
+| System | Model |
+|---|---|
+| Skills | Accumulated XP; pure level/XP formulas plus augmentation modifiers in `SkillRules`; emit a level-gain event when derived level changes. |
+| Activities | JSON courses, training, facilities, companies/careers/ranks, crimes and faction work mapped directly to Core records. Current activity and employment are run state; fixed steps award XP, money and reputation; promotion is a pure check of skills/reputation; crimes use run random state. |
+| Factions | JSON definitions with flat typed requirements, enemies and work kinds. Invitations run on the loop via `FactionRules` through a rule effect. Reputation is run-scoped; favor permanent; joining checks enemies. |
+| Augmentations and prestige | JSON catalog with typed effect multipliers, prerequisites, sellers, price/reputation, repeatability. `PurchaseAugmentationCommand` queues; `InstallAugmentationsCommand` performs prestige. Modifiers are pure derived values; offer views are queries. |
+
+## Content
+
+JSON files under `Content/` with a manifest are loaded and validated by a Presentation adapter into immutable Core catalogs. JSON holds unlock/guide metadata, narrative log entries/templates, discoveries, dialogue trees and gameplay definitions (activities, factions, augmentations, balance, network, programs). No old-content compatibility is required.
+
+## Removed concepts
+
+Generic `GameCondition` trees, fact payload filters, capability/system/milestone catalogs, `IFactsProcessor` pipelines, narrative delivery queues/acknowledgement sets, dialogue condition fields, the hardcoded journal guide and the save/session-swapping prestige flow.
